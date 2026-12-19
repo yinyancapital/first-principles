@@ -41,7 +41,6 @@ it is continuity with character.
 
 ---
 
-
 ## identity language
 
 - [i am](%28i%29.%20i-am/readme.md)

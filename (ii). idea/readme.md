@@ -36,7 +36,6 @@ it is a [pattern](%28iii%29.%20pattern/readme.md) you can hold, reuse, and resha
 4. **apply or combine**  
    the unit can be tested, shared, or remixed.
 
-
 ## idea building blocks
 
 - [reality](%28i%29.%20reality/readme.md)  

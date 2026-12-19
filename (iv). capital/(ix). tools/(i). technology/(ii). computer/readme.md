@@ -36,7 +36,6 @@ it is automated reasoning in hardware.
 4. **produce results**  
    output new information or action.
 
-
 ## key branches
 
 - [input](%28i%29.%20input/readme.md)  

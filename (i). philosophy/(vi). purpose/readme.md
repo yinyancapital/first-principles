@@ -1,4 +1,4 @@
-# purpose
+# purpose.
 
 ## start with the basic truths
 i. **actions need direction.**  

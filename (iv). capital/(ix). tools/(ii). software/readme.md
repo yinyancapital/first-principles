@@ -38,6 +38,12 @@ it is organized instruction.
 
 ---
 
+## software building blocks
+
+- [engineering](%28i%29.%20engineering/readme.md)  
+
+---
+
 ## why software matters
 
 - it **turns machines into tools**  

@@ -1,4 +1,4 @@
-# choice
+# choice.
 
 ## start with the basic truths
 i. **choice is selecting among options.**  

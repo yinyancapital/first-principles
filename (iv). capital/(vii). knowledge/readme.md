@@ -27,9 +27,9 @@ it comes from:
 
 ---
 
-
 ## key knowledge domains
 
+- [information](%28i%29.%20information/readme.md)  
 - [microeconomics](%28ii%29.%20microeconomics/readme.md)  
 - [game theory](%28iii%29.%20game-theory/readme.md)  
 - [psychology](%28iv%29.%20psychology/readme.md)  

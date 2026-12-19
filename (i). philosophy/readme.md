@@ -37,7 +37,6 @@ it is inquiry with rigor.
 4. **refine or rebuild**  
    keep what holds, discard what fails.
 
-
 ## philosophy building blocks
 
 - [truth](%28i%29.%20truth/readme.md)  
@@ -48,6 +47,12 @@ it is inquiry with rigor.
 - [purpose](%28vi%29.%20purpose/readme.md)  
 - [character](%28vii%29.%20character/readme.md)  
 - [change](%28viii%29.%20change/readme.md)  
+- [conscience](%28ix%29.%20conscience/readme.md)  
+- [consciousness](%28x%29.%20consciousness/readme.md)  
+- [direction](%28xi%29.%20direction/readme.md)  
+- [identity](%28xii%29.%20identity/readme.md)  
+- [infinity](%28xiii%29.%20infinity/readme.md)  
+- [life](%28xiv%29.%20life/readme.md)  
 
 ---
 

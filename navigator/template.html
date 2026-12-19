@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>first principles — knowledge navigator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b1626'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%237dd3fc'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#04060c;
+  --glass:rgba(11,16,29,.6);
+  --glass2:rgba(12,18,32,.86);
+  --hair:rgba(255,255,255,.085);
+  --hair2:rgba(255,255,255,.16);
+  --txt:#eef3fa;
+  --mut:#8ea0ba;
+  --gold:#f7e3a1;
+  --ice:#8ad8ff;
+  --font:"SF Pro Display","Inter","Helvetica Neue",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--ink);
+  color:var(--txt);
+  font:14px/1.6 var(--font);
+  font-feature-settings:"kern" 1,"liga" 1;
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- ambient world ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;border-radius:50%;filter:blur(110px);opacity:.5;will-change:transform}
+.b1{width:60vw;height:60vw;left:-18vw;top:-22vw;background:radial-gradient(circle,rgba(56,132,255,.34),transparent 65%);animation:drift1 34s ease-in-out infinite alternate}
+.b2{width:52vw;height:52vw;right:-16vw;bottom:-18vw;background:radial-gradient(circle,rgba(247,227,161,.16),transparent 65%);animation:drift2 42s ease-in-out infinite alternate}
+.b3{width:40vw;height:40vw;left:38vw;top:30vh;background:radial-gradient(circle,rgba(167,139,250,.16),transparent 65%);animation:drift1 50s ease-in-out infinite alternate-reverse}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vw,5vh,0) scale(1.12)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1.08)}to{transform:translate3d(-7vw,-4vh,0) scale(.95)}}
+.grain{
+  position:absolute;inset:-50%;opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 1.4s steps(4) infinite;
+}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-2%,3%)}50%{transform:translate(3%,-2%)}75%{transform:translate(-3%,-3%)}100%{transform:translate(2%,2%)}}
+.vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,transparent 40%,rgba(2,4,9,.72) 100%)}
+
+/* ---------- intro veil ---------- */
+#veil{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 45%,#0a1222 0%,#04060c 68%);
+  transition:opacity 1.1s cubic-bezier(.4,0,.2,1),visibility 1.1s;
+}
+#veil.done{opacity:0;visibility:hidden}
+.veil-inner{text-align:center;animation:veilIn 1.4s cubic-bezier(.2,.8,.2,1) both}
+.veil-inner .glyph{width:92px;height:92px;color:#e8f1fb;filter:drop-shadow(0 0 24px rgba(138,216,255,.45));animation:spinSlow 26s linear infinite}
+.veil-title{
+  margin-top:26px;font-size:clamp(28px,5vw,46px);font-weight:600;letter-spacing:-.025em;
+  background:linear-gradient(180deg,#fff 20%,#9fb4cf 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.veil-sub{margin-top:8px;color:var(--mut);font-size:12px;letter-spacing:.34em;text-transform:uppercase}
+@keyframes veilIn{from{opacity:0;transform:translateY(14px) scale(.97);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+
+/* ---------- map ---------- */
+#map{position:fixed;inset:0;width:100vw;height:100vh;z-index:1;cursor:grab;touch-action:none}
+#map.drag{cursor:grabbing}
+#world{transition:none}
+
+/* ---------- glass primitives ---------- */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--hair);
+  box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);
+  backdrop-filter:blur(22px) saturate(1.3);
+}
+
+/* ---------- header ---------- */
+header{
+  position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:30;
+  width:min(1180px,calc(100vw - 28px));
+  display:flex;align-items:center;gap:14px;
+  padding:9px 10px 9px 16px;border-radius:18px;
+  animation:barIn 1s cubic-bezier(.2,.8,.2,1) 1.1s both;
+}
+@keyframes barIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+.brand{display:flex;align-items:center;gap:11px;flex:none;user-select:none}
+.brand .glyph{width:30px;height:30px;color:#e8f1fb}
+.brand .bt{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-weight:600;font-size:14.5px;letter-spacing:-.01em;white-space:nowrap}
+.brand span{font-size:10.5px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.search{position:relative;flex:1;min-width:120px}
+.search .sic{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--mut);pointer-events:none}
+.search input{
+  width:100%;background:rgba(255,255,255,.045);color:var(--txt);
+  border:1px solid transparent;border-radius:12px;padding:9px 46px 9px 35px;outline:none;
+  font:inherit;font-size:13.5px;transition:border-color .2s,background .2s,box-shadow .2s;
+}
+.search input::placeholder{color:#7c8ea8}
+.search input:focus{border-color:rgba(138,216,255,.45);background:rgba(255,255,255,.065);box-shadow:0 0 0 3px rgba(138,216,255,.1)}
+.search kbd{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font:11px/1 var(--font);color:#7c8ea8;border:1px solid var(--hair2);border-radius:6px;padding:4px 6px;
+  background:rgba(255,255,255,.04);pointer-events:none;
+}
+#results{
+  position:absolute;top:calc(100% + 10px);left:0;right:0;background:var(--glass2);
+  border:1px solid var(--hair);border-radius:16px;overflow:hidden;display:none;max-height:min(420px,60vh);overflow-y:auto;
+  box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:6px;
+}
+#results.open{display:block;animation:pop .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.99)}to{opacity:1;transform:none}}
+.rrow{display:flex;align-items:center;gap:10px;padding:9px 11px;cursor:pointer;border-radius:10px}
+.rrow:hover,.rrow.act{background:rgba(138,216,255,.09)}
+.rrow .dot{width:7px;height:7px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.rrow .rt{min-width:0;flex:1}
+.rrow b{font-weight:500;font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow small{display:block;color:var(--mut);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .tag{color:#6f829c;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;flex:none}
+.rempty{padding:16px 14px;color:var(--mut);font-size:13px}
+
+.acts{display:flex;gap:6px;flex:none}
+.acts button{
+  display:inline-flex;align-items:center;gap:7px;
+  background:transparent;color:#cbd8e8;border:1px solid transparent;
+  border-radius:11px;padding:8px 11px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.acts button svg{width:15px;height:15px;flex:none}
+.acts button:hover{background:rgba(255,255,255,.06);color:#fff}
+.acts button.on{background:rgba(247,227,161,.13);border-color:rgba(247,227,161,.45);color:var(--gold)}
+
+/* ---------- hint bar ---------- */
+#hint{
+  position:fixed;top:86px;left:50%;transform:translateX(-50%) translateY(-6px);z-index:29;
+  background:rgba(13,19,33,.92);border:1px solid rgba(247,227,161,.32);color:var(--gold);
+  border-radius:999px;padding:8px 18px;font-size:13px;display:none;max-width:92vw;text-align:center;
+  box-shadow:0 12px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);pointer-events:none;
+  opacity:0;transition:opacity .25s,transform .25s;
+}
+#hint.show{display:block;opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#hint b{color:#fff;font-weight:600}
+#hint .pth{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+#hint .pth em{color:var(--mut);font-style:normal;font-size:12px}
+#hint .pth .arr{color:#6f829c}
+#hint button{padding:3px 10px;font-size:11.5px;margin-left:10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--hair2);color:#dbe7f5;cursor:pointer}
+#hint button:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- legend ---------- */
+#legend{
+  position:fixed;left:18px;bottom:18px;z-index:15;border-radius:16px;padding:12px 15px;
+  display:grid;grid-template-columns:auto auto;gap:5px 18px;font-size:11.5px;color:var(--mut);
+  animation:upIn 1s cubic-bezier(.2,.8,.2,1) 1.5s both;
+}
+@keyframes upIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#legend .li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#legend i{width:7px;height:7px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+#legend b{color:#c9d6e6;font-weight:500}
+#legend span{color:#5f7390;margin-left:2px}
+
+/* ---------- bottom-right controls ---------- */
+#controls{
+  position:fixed;right:18px;bottom:18px;z-index:16;display:flex;flex-direction:column;gap:5px;padding:5px;border-radius:15px;
+  animation:upIn 1s cubic-bezier(.2,.8,.2,1) 1.6s both;
+}
+#controls button{
+  width:34px;height:34px;display:grid;place-items:center;background:transparent;border:0;border-radius:10px;
+  color:#b9c8db;cursor:pointer;transition:background .16s,color .16s;padding:0;
+}
+#controls button:hover{background:rgba(255,255,255,.08);color:#fff}
+#controls button svg{width:16px;height:16px}
+#controls .sep{height:1px;background:var(--hair);margin:1px 6px}
+
+/* ---------- help popover ---------- */
+#help{
+  position:fixed;right:64px;bottom:18px;z-index:16;width:290px;border-radius:16px;padding:14px 16px;
+  font-size:12px;color:var(--mut);line-height:1.7;display:none;
+}
+#help.open{display:block;animation:pop .18s ease}
+#help b{color:#dbe7f5;font-weight:500}
+kbd{
+  font:11px/1 var(--font);color:#c9d6e6;border:1px solid var(--hair2);border-radius:5px;padding:2px 5px;background:rgba(255,255,255,.05);
+}
+
+/* ---------- tour bar ---------- */
+#tour{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(14px);z-index:28;
+  display:none;align-items:center;gap:4px;padding:6px;border-radius:999px;
+  opacity:0;transition:opacity .3s,transform .3s;
+}
+#tour.show{display:flex;opacity:1;transform:translateX(-50%) translateY(0)}
+#tour button{
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:transparent;border:0;
+  color:#c9d6e6;cursor:pointer;font-size:16px;transition:background .16s,color .16s;
+}
+#tour button:hover{background:rgba(255,255,255,.08);color:#fff}
+#tour button:disabled{opacity:.25;cursor:default}
+.tmeta{display:flex;flex-direction:column;align-items:center;padding:0 16px;min-width:170px;line-height:1.25}
+.tmeta span{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.tmeta b{font-weight:500;font-size:13.5px;color:#fff}
+#tour .tnext{background:rgba(247,227,161,.14);color:var(--gold);border:1px solid rgba(247,227,161,.35)}
+#tour .tnext:hover{background:rgba(247,227,161,.24)}
+
+/* ---------- page panel ---------- */
+#panel{
+  position:fixed;top:86px;right:18px;bottom:18px;width:min(450px,calc(100vw - 36px));z-index:26;
+  border-radius:20px;display:flex;flex-direction:column;overflow:hidden;
+  opacity:0;transform:translateX(26px) scale(.985);pointer-events:none;visibility:hidden;
+  transition:opacity .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1),visibility .32s;
+}
+#panel.open{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.phead{padding:20px 22px 15px;position:relative;border-bottom:1px solid var(--hair)}
+.phead .chip{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.phead .chip i{width:7px;height:7px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.phead h2{
+  margin:9px 0 6px;font-size:30px;line-height:1.08;font-weight:600;letter-spacing:-.03em;
+  background:linear-gradient(180deg,#fff 30%,#a9bcd4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  padding-right:40px;
+}
+.phead .def{color:#b5c5d9;font-size:13.5px;line-height:1.5;padding-right:8px}
+.phead .pmeta{margin-top:10px;font-size:11px;color:#6f829c;letter-spacing:.04em}
+.pclose{
+  position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.05);border:1px solid var(--hair);color:#b9c8db;cursor:pointer;transition:background .16s,color .16s;
+}
+.pclose:hover{background:rgba(255,255,255,.12);color:#fff}
+.pcrums{
+  padding:9px 22px;border-bottom:1px solid var(--hair);font-size:11.5px;color:#6f829c;
+  display:flex;flex-wrap:wrap;gap:5px;align-items:center;flex:none;
+}
+.pcrums a{color:#9ec9e8;cursor:pointer;text-decoration:none}
+.pcrums a:hover{color:#fff;text-decoration:underline}
+.pbody{padding:16px 22px 28px;overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+.pbody::-webkit-scrollbar{width:8px}
+.pbody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+.pbody h1{display:none}
+.pbody h2{
+  font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:#86c9ef;margin:24px 0 9px;
+  padding-bottom:6px;border-bottom:1px solid rgba(134,201,239,.14);font-weight:600;
+}
+.pbody h2:first-child{margin-top:6px}
+.pbody h3{font-size:13.5px;color:#d5e2f1;margin:16px 0 6px}
+.pbody p{margin:8px 0;color:#d3dfee;font-size:13.5px;line-height:1.68}
+.pbody strong{color:#fff;font-weight:600}
+.pbody em{color:#c9d6e6}
+.pbody ul,.pbody ol{margin:8px 0 12px;padding-left:20px}
+.pbody li{margin:6px 0;color:#d3dfee;font-size:13.5px;line-height:1.6}
+.pbody li::marker{color:#7f96b3}
+.pbody li .sub{color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.55}
+.pbody hr{border:0;border-top:1px solid var(--hair);margin:18px 0}
+.pbody code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.pbody a.ilink{color:#8ad8ff;text-decoration:none;border-bottom:1px dotted rgba(138,216,255,.5);cursor:pointer}
+.pbody a.ilink:hover{color:#fff;border-bottom-color:#fff}
+.formulacard{
+  margin:4px 0 8px;padding:13px 15px;border-radius:13px;border:1px solid rgba(247,227,161,.28);
+  background:linear-gradient(180deg,rgba(247,227,161,.1),rgba(247,227,161,.04));color:var(--gold);
+  font-weight:500;font-size:13.5px;letter-spacing:.005em;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.rel{margin-top:22px}
+.rel h3{font-size:10.5px;text-transform:uppercase;letter-spacing:.16em;color:#6f829c;margin:16px 0 7px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipbtn{
+  display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.045);
+  border:1px solid var(--hair);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;color:#d3dfee;
+  transition:border-color .16s,background .16s;
+}
+.chipbtn:hover{border-color:rgba(138,216,255,.45);background:rgba(138,216,255,.09)}
+.chipbtn i{width:6px;height:6px;border-radius:50%}
+
+/* ---------- formulas modal ---------- */
+#fmodal{
+  position:fixed;inset:0;z-index:50;background:rgba(2,4,9,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  display:none;align-items:center;justify-content:center;padding:22px;
+}
+#fmodal.open{display:flex;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.fbox{
+  width:min(860px,96vw);max-height:84vh;background:rgba(10,15,27,.96);border:1px solid var(--hair);border-radius:22px;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.07);
+  animation:pop .26s cubic-bezier(.2,.8,.2,1);
+}
+.fhead{padding:18px 22px;border-bottom:1px solid var(--hair);display:flex;align-items:baseline;gap:14px}
+.fhead h2{margin:0;font-size:22px;font-weight:600;letter-spacing:-.02em}
+.fhead p{margin:0;color:var(--mut);font-size:12px}
+.fhead button{
+  margin-left:auto;background:rgba(255,255,255,.05);border:1px solid var(--hair);color:#cbd8e8;border-radius:10px;
+  padding:7px 12px;font:inherit;font-size:12px;cursor:pointer;
+}
+.fhead button:hover{background:rgba(255,255,255,.1);color:#fff}
+.flist{overflow-y:auto;padding:8px 10px 14px;scrollbar-width:thin}
+.frow{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;cursor:pointer;transition:background .14s}
+.frow:hover{background:rgba(138,216,255,.07)}
+.frow .dot{width:7px;height:7px;border-radius:50%;margin-top:7px;flex:none;box-shadow:0 0 8px currentColor}
+.frow b{display:block;font-size:13px;font-weight:600;color:#e8f0fa}
+.frow span{color:#b9c8db;font-size:13px}
+.fempty{color:var(--mut);padding:24px;text-align:center}
+
+/* ---------- svg elements ---------- */
+.ring{fill:none;stroke:rgba(160,190,230,.065);stroke-width:1;vector-effect:non-scaling-stroke}
+.ring.tick{stroke:rgba(160,190,230,.11);stroke-dasharray:1 13;stroke-width:9;vector-effect:non-scaling-stroke}
+.ring.orbit{stroke:rgba(160,190,230,.05);stroke-width:1;stroke-dasharray:2 10;vector-effect:non-scaling-stroke}
+#deco{transform-origin:0px 0px;animation:spinDeck 260s linear infinite}
+@keyframes spinDeck{to{transform:rotate(360deg)}}
+
+.edge{fill:none;stroke-width:1;vector-effect:non-scaling-stroke;transition:opacity .35s,stroke .25s}
+.edge.tree{stroke:rgba(160,190,230,.22)}
+.edge.cross{stroke:rgba(138,216,255,.13);stroke-dasharray:2 5}
+.edge.soul{stroke:rgba(247,227,161,.5);stroke-dasharray:none;stroke-width:1.3}
+.edge.dim{opacity:.05}
+.edge.hot{stroke:rgba(138,216,255,.7);opacity:1!important}
+.edge.pathedge{
+  stroke:var(--gold)!important;stroke-width:2!important;stroke-dasharray:none!important;opacity:1!important;
+  filter:drop-shadow(0 0 6px rgba(247,227,161,.85));
+}
+
+.node{cursor:pointer;animation:bloom .85s cubic-bezier(.2,.8,.2,1) var(--d,0ms) backwards}
+@keyframes bloom{from{opacity:0;transform:scale(.2)}}
+.node .core{stroke:rgba(255,255,255,.5);stroke-width:.8;vector-effect:non-scaling-stroke;transition:opacity .35s}
+.node .halo{fill:none;stroke-width:1.1;vector-effect:non-scaling-stroke;opacity:0;transition:opacity .25s}
+.node:hover .halo{opacity:.55}
+.node.sel .halo{opacity:1;stroke:var(--gold);stroke-width:1.3;stroke-dasharray:2 3.5;animation:haloSpin 9s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes haloSpin{to{transform:rotate(360deg)}}
+.node.dim{opacity:.1}
+.node.onpath .core{stroke:#fff;stroke-width:1.4}
+.node.onpath .halo{opacity:.9;stroke:var(--gold)}
+.node.hot .halo{opacity:.6}
+.node .glint{fill:#fff;opacity:.55;pointer-events:none}
+
+.label{
+  font-size:11px;fill:#b6c7dc;pointer-events:none;user-select:none;
+  paint-order:stroke;stroke:rgba(4,7,14,.9);stroke-width:3px;stroke-linejoin:round;
+  transition:fill .2s,opacity .35s;animation:labIn .9s ease var(--d,0ms) backwards;
+  font-family:var(--font);
+}
+@keyframes labIn{from{opacity:0}}
+.label.d1{fill:#edf3fb;font-weight:600;letter-spacing:.005em}
+.label.d0{fill:#fff;font-weight:600;letter-spacing:-.01em}
+.label.sel,.label.hot{fill:#fff;font-weight:600}
+.label.soul{fill:var(--gold);letter-spacing:.04em}
+.label.dim{opacity:.22}
+.comet{fill:#fff;filter:drop-shadow(0 0 9px rgba(247,227,161,.95))}
+
+@media (max-width:900px){
+  .acts .btxt{display:none}
+  .acts button{padding:8px 9px}
+  .brand span{display:none}
+  .search kbd{display:none}
+  .search input{padding-right:14px}
+  #legend{grid-template-columns:auto auto auto;font-size:10.5px;padding:9px 11px;gap:4px 12px;max-width:calc(100vw - 90px)}
+}
+@media (max-width:620px){
+  .brand .bt{display:none}
+}
+@media (max-width:720px){
+  header{top:10px;width:calc(100vw - 20px);gap:8px;padding:7px 8px 7px 12px}
+  #panel{
+    top:auto;left:8px;right:8px;bottom:8px;width:auto;height:58vh;border-radius:20px;
+    transform:translateY(30px) scale(.99);
+  }
+  #controls{bottom:auto;top:76px;right:10px}
+  #legend{grid-template-columns:auto auto;font-size:10px;padding:8px 10px;gap:3px 10px;left:10px;bottom:10px;max-width:calc(100vw - 74px)}
+  #tour{bottom:auto;top:76px;left:12px;transform:translateX(0) translateY(-10px)}
+  #tour.show{transform:translateX(0) translateY(0)}
+  #hint{top:auto;bottom:14px}
+  #help{right:12px;bottom:70px}
+  .phead h2{font-size:25px}
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+</div>
+
+<div id="veil" aria-hidden="true">
+  <div class="veil-inner">
+    <svg class="glyph" viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="72 16" transform="rotate(-40 24 24)"/>
+      <circle cx="24" cy="24" r="15" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="42 10" transform="rotate(35 24 24)"/>
+      <path d="M24 11 A13 13 0 1 1 11 24" stroke="#8ad8ff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="6.5" stroke="currentColor" stroke-width="1.2" stroke-dasharray="13 8" transform="rotate(120 24 24)"/>
+      <circle cx="24" cy="24" r="2.3" fill="#f7e3a1"/>
+    </svg>
+    <div class="veil-title">first principles</div>
+    <div class="veil-sub">an atlas of how things work</div>
+  </div>
+</div>
+
+<svg id="map" aria-label="knowledge map"></svg>
+
+<header class="glass">
+  <div class="brand">
+    <svg class="glyph" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" stroke="currentColor" stroke-opacity=".3" stroke-width="1.3" stroke-dasharray="72 16" transform="rotate(-40 24 24)"/>
+      <circle cx="24" cy="24" r="15" stroke="currentColor" stroke-opacity=".6" stroke-width="1.3" stroke-dasharray="42 10" transform="rotate(35 24 24)"/>
+      <path d="M24 11 A13 13 0 1 1 11 24" stroke="#8ad8ff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="24" cy="24" r="6.5" stroke="currentColor" stroke-width="1.3" stroke-dasharray="13 8" transform="rotate(120 24 24)"/>
+      <circle cx="24" cy="24" r="2.4" fill="#f7e3a1"/>
+    </svg>
+    <div class="bt"><b>first principles</b><span>knowledge navigator</span></div>
+  </div>
+  <div class="search">
+    <svg class="sic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+    <input id="q" type="text" placeholder="Search 100 concepts…" autocomplete="off" spellcheck="false" aria-label="search concepts">
+    <kbd>⌘K</kbd>
+    <div id="results"></div>
+  </div>
+  <nav class="acts">
+    <button id="tourBtn" title="Guided journey from beginning to end">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 5 3.5-5 3.5z"/></svg>
+      <span class="btxt">Journey</span>
+    </button>
+    <button id="pathBtn" title="Connect two ideas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="6.5" r="2.5"/><path d="M7.5 15.5c2-4 4-5 9-9"/></svg>
+      <span class="btxt">Connect</span>
+    </button>
+    <button id="formulaBtn" title="All summary formulas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h9M5 17h12"/></svg>
+      <span class="btxt">Formulas</span>
+    </button>
+    <button id="fitBtn" title="Reset view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/></svg>
+      <span class="btxt">Reset</span>
+    </button>
+  </nav>
+</header>
+
+<div id="hint"></div>
+
+<div id="legend" class="glass"></div>
+
+<div id="controls" class="glass">
+  <button id="zoomIn" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zoomOut" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+  <button id="diceBtn" title="Fly to a random idea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></svg></button>
+  <div class="sep"></div>
+  <button id="helpBtn" title="Shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg></button>
+</div>
+
+<div id="help" class="glass">
+  <b>Move</b> drag · scroll to zoom<br>
+  <b>Search</b> <kbd>/</kbd> or <kbd>⌘K</kbd><br>
+  <b>Open a page</b> click a node<br>
+  <b>Connect two ideas</b> <kbd>C</kbd><br>
+  <b>Formulas</b> <kbd>F</kbd><br>
+  <b>Random idea</b> <kbd>R</kbd><br>
+  <b>Journey</b> <kbd>J</kbd><br>
+  <b>Close / back</b> <kbd>Esc</kbd>
+</div>
+
+<div id="tour" class="glass">
+  <button id="tourPrev" title="Previous">‹</button>
+  <div class="tmeta"><span id="tstep">1 / 8</span><b id="tname">first principles</b></div>
+  <button id="tourNext" class="tnext" title="Next">›</button>
+  <button id="tourExit" title="Exit journey">✕</button>
+</div>
+
+<aside id="panel" class="glass" aria-hidden="true">
+  <div class="phead">
+    <div class="chip"><i id="pdot"></i><span id="psec"></span></div>
+    <h2 id="ptitle"></h2>
+    <div class="def" id="pdef"></div>
+    <div class="pmeta" id="pmeta"></div>
+    <button class="pclose" id="pclose" title="Close">✕</button>
+  </div>
+  <div class="pcrums" id="pcrums"></div>
+  <div class="pbody" id="pbody"></div>
+</aside>
+
+<div id="fmodal">
+  <div class="fbox">
+    <div class="fhead"><h2>Formulas</h2><p>one formula per page — the whole system in one view</p><button id="fclose">Close</button></div>
+    <div class="flist" id="flist"></div>
+  </div>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+</script>
+<script>
+(function(){
+"use strict";
+
+const nodes = DATA.nodes;
+const byId = new Map(nodes.map(n => [n.id, n]));
+const fileToId = new Map(nodes.map(n => [n.file, n.id]));
+const NS = "http://www.w3.org/2000/svg";
+
+const COLORS = {
+  "philosophy": "#38bdf8", "idea": "#a78bfa", "architecture": "#fb7185",
+  "capital": "#fbbf24", "wealth": "#34d399", "yin yang": "#e2e8f0",
+  "soul": "#fde68a", "root": "#ffffff"
+};
+const colorOf = n => COLORS[n.section] || "#94a3b8";
+const SECTION_ORDER = ["philosophy","idea","architecture","capital","wealth","yin yang","soul","root"];
+const rootNode = nodes.find(n => n.file === "readme.md");
+const soulNode = nodes.find(n => n.file === "soul.md");
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || "");
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- tree ---------- */
+nodes.forEach(n => { n.children = []; });
+nodes.forEach(n => { if (n.parent && byId.has(n.parent)) byId.get(n.parent).children.push(n); });
+const cmp = (a, b) => {
+  const ka = a.order, kb = b.order;
+  for (let i = 0; i < Math.min(ka.length, kb.length); i++) {
+    if (ka[i][0] !== kb[i][0]) return ka[i][0] - kb[i][0];
+    if (ka[i][1] !== kb[i][1]) return ka[i][1] < kb[i][1] ? -1 : 1;
+  }
+  return ka.length - kb.length || a.file.localeCompare(b.file);
+};
+nodes.forEach(n => n.children.sort(cmp));
+
+function countLeaves(n) {
+  if (n.leaves) return n.leaves;
+  n.leaves = n.children.length ? n.children.reduce((s, c) => s + countLeaves(c), 0) : 1;
+  return n.leaves;
+}
+const radiusAt = d => d <= 0 ? 0 : 128 + d * 92;
+
+function place(n, a0, a1) {
+  const mid = (a0 + a1) / 2;
+  n.angle = mid; n.x = 0; n.y = 0;
+  if (n !== soulNode) {
+    const r = radiusAt(n.depth);
+    n.x = r * Math.cos(mid); n.y = r * Math.sin(mid);
+  }
+  if (!n.children.length) return;
+  const tot = n.children.reduce((s, c) => s + countLeaves(c), 0);
+  let cur = a0;
+  for (const c of n.children) {
+    const span = (a1 - a0) * countLeaves(c) / tot;
+    place(c, cur, cur + span);
+    cur += span;
+  }
+}
+place(rootNode, -Math.PI / 2, Math.PI * 1.5);
+soulNode.x = 0; soulNode.y = -128; soulNode.angle = -Math.PI / 2;
+
+nodes.forEach(n => {
+  if (n === rootNode) n.rw = 15;
+  else if (n === soulNode) n.rw = 10;
+  else n.rw = 5.4 + Math.min(7.5, Math.sqrt(n.children.length) * 2.1) + (n.children.length ? 1.6 : 0);
+});
+
+/* ---------- graph edges ---------- */
+const edgeKey = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+const edges = [];
+const edgeMap = new Map();
+const seen = new Set();
+for (const n of nodes) {
+  for (const t of n.links) {
+    if (t === n.id || !byId.has(t)) continue;
+    const k = edgeKey(n.id, t);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const other = byId.get(t);
+    if (n.parent === t || other.parent === n.id) continue;
+    const isSoul = n === soulNode || other === soulNode;
+    const e = { a: n.id, b: t, kind: isSoul ? "soul" : "cross", el: null };
+    edges.push(e); edgeMap.set(k, e);
+  }
+}
+for (const n of nodes) {
+  if (!n.parent || !byId.has(n.parent)) continue;
+  const k = edgeKey(n.id, n.parent);
+  if (edgeMap.has(k)) continue;
+  const e = { a: n.parent, b: n.id, kind: "tree", el: null };
+  edges.push(e); edgeMap.set(k, e);
+}
+const adj = new Map(nodes.map(n => [n.id, new Set()]));
+for (const e of edges) { adj.get(e.a).add(e.b); adj.get(e.b).add(e.a); }
+
+/* ---------- svg ---------- */
+const svg = document.getElementById("map");
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const defs = el("defs", {}, svg);
+const grad = el("radialGradient", { id: "coreGlow", cx: "35%", cy: "30%", r: "80%" }, defs);
+el("stop", { offset: "0%", "stop-color": "#fff", "stop-opacity": ".75" }, grad);
+el("stop", { offset: "42%", "stop-color": "#fff", "stop-opacity": "0" }, grad);
+
+const world = el("g", { id: "world" }, svg);
+const gDeco = el("g", { id: "deco" }, world);
+const gEdges = el("g", {}, world);
+const gNodes = el("g", {}, world);
+const gLabels = el("g", {}, world);
+const gComet = el("g", {}, world);
+
+const maxDepth = Math.max(...nodes.map(n => n.depth));
+for (let d = 1; d <= maxDepth; d++) {
+  el("circle", { "class": "ring", r: radiusAt(d) }, gDeco);
+}
+el("circle", { "class": "ring tick", r: radiusAt(1) + 62 }, gDeco);
+el("circle", { "class": "ring orbit", r: radiusAt(maxDepth) + 74 }, gDeco);
+el("circle", { "class": "ring", r: radiusAt(maxDepth) + 150 }, gDeco);
+
+// keep the decorative deck centered on the root (origin)
+gDeco.style.transformOrigin = "0px 0px";
+
+for (const e of edges) {
+  const A = byId.get(e.a), B = byId.get(e.b);
+  if (e.kind === "tree") {
+    e.el = el("line", { "class": "edge tree", x1: A.x, y1: A.y, x2: B.x, y2: B.y }, gEdges);
+  } else {
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const off = Math.min(74, dist * 0.15) * (e.kind === "soul" ? 0.35 : 1);
+    const mx = (A.x + B.x) / 2 - dy / dist * off;
+    const my = (A.y + B.y) / 2 + dx / dist * off;
+    e.el = el("path", {
+      "class": "edge " + e.kind,
+      d: `M ${A.x.toFixed(1)} ${A.y.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${B.x.toFixed(1)} ${B.y.toFixed(1)}`
+    }, gEdges);
+  }
+}
+
+const nodeEls = new Map();
+const labelEls = new Map();
+let bloomI = 0;
+for (const n of nodes) {
+  const delay = reduceMotion ? 0 : Math.min(1100, 420 + n.depth * 95 + (bloomI++ % 9) * 14);
+  const g = el("g", { "class": "node", "data-id": n.id }, gNodes);
+  g.style.setProperty("--d", delay + "ms");
+  el("circle", { "class": "halo", cx: n.x, cy: n.y, r: n.rw + 7, stroke: colorOf(n) }, g);
+  el("circle", { "class": "core", cx: n.x, cy: n.y, r: n.rw, fill: colorOf(n) }, g);
+  el("circle", { "class": "glint", cx: n.x - n.rw * 0.28, cy: n.y - n.rw * 0.3, r: Math.max(0.9, n.rw * 0.32) }, g);
+  const ttl = el("title", {}, g);
+  ttl.textContent = n.title + (n.def ? " — " + n.def : "");
+  nodeEls.set(n.id, g);
+
+  const lab = el("text", { "class": "label d" + n.depth + (n === soulNode ? " soul" : ""), "data-id": n.id }, gLabels);
+  lab.style.setProperty("--d", delay + "ms");
+  lab.textContent = n.title;
+  labelEls.set(n.id, lab);
+}
+
+/* ---------- labels ---------- */
+function placeLabel(n) {
+  const lab = labelEls.get(n.id);
+  const fs = n === rootNode ? 14 : n === soulNode ? 13 : (n.depth === 1 ? 12.5 : 11);
+  lab.setAttribute("font-size", fs / view.k);
+  if (n === rootNode) {
+    lab.setAttribute("x", n.x);
+    lab.setAttribute("y", n.y + (n.rw + 7 + fs) / view.k * 0.85);
+    lab.setAttribute("text-anchor", "middle");
+  } else if (n === soulNode) {
+    lab.setAttribute("x", n.x);
+    lab.setAttribute("y", n.y - (n.rw + 8) / view.k);
+    lab.setAttribute("text-anchor", "middle");
+  } else {
+    const right = Math.cos(n.angle) >= 0;
+    const gap = (n.rw + 5) / view.k;
+    lab.setAttribute("x", n.x + (right ? gap : -gap));
+    lab.setAttribute("y", n.y + fs / view.k * 0.35);
+    lab.setAttribute("text-anchor", right ? "start" : "end");
+  }
+  const show = n.depth <= 2 || view.k >= 0.46 + (n.depth - 2) * 0.11 ||
+               n.id === selected || n.id === pathA || pathSet.has(n.id);
+  lab.style.display = show ? "" : "none";
+  const dimmed = !!(focusSet && !focusSet.has(n.id) && !pathSet.has(n.id));
+  lab.classList.toggle("sel", n.id === selected);
+  lab.classList.toggle("hot", n.id === hovered);
+  lab.classList.toggle("dim", dimmed);
+}
+
+/* ---------- view ---------- */
+const view = { x: 0, y: 0, k: 0.45 };
+let hasView = false;
+let anim = null;
+function applyView() {
+  world.setAttribute("transform", `translate(${view.x.toFixed(1)} ${view.y.toFixed(1)}) scale(${view.k.toFixed(4)})`);
+  for (const n of nodes) placeLabel(n);
+}
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function tweenView(target, dur, done) {
+  if (anim) cancelAnimationFrame(anim);
+  if (reduceMotion || !dur) { Object.assign(view, target); applyView(); if (done) done(); return; }
+  const s = { x: view.x, y: view.y, k: view.k };
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur), e = easeInOut(p);
+    view.k = s.k + (target.k - s.k) * e;
+    view.x = s.x + (target.x - s.x) * e;
+    view.y = s.y + (target.y - s.y) * e;
+    applyView();
+    if (p < 1) anim = requestAnimationFrame(step);
+    else { anim = null; if (done) done(); }
+  }
+  anim = requestAnimationFrame(step);
+}
+function bounds() {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const n of nodes) {
+    x0 = Math.min(x0, n.x - n.rw); x1 = Math.max(x1, n.x + n.rw);
+    y0 = Math.min(y0, n.y - n.rw); y1 = Math.max(y1, n.y + n.rw);
+  }
+  return { x0, y0, x1, y1 };
+}
+function fitTarget() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const b = bounds();
+  const bw = b.x1 - b.x0 + 190, bh = b.y1 - b.y0 + 210;
+  const padTop = W < 720 ? 96 : 86, padBottom = 46;
+  const k = Math.min(0.95, Math.max(0.2, Math.min((W - 60) / bw, (H - padTop - padBottom) / bh)));
+  return {
+    k,
+    x: W / 2 - (b.x0 + b.x1) / 2 * k,
+    y: padTop + (H - padTop - padBottom) / 2 - (b.y0 + b.y1) / 2 * k
+  };
+}
+function fitView(dur) {
+  const t = fitTarget();
+  if (dur === 0) { Object.assign(view, t); applyView(); } else { tweenView(t, dur === undefined ? 900 : dur); }
+}
+function visibleCenter() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const open = document.getElementById("panel").classList.contains("open");
+  if (open && W > 900) return { x: (W - 470) / 2, y: H / 2 + 22 };
+  if (open && W <= 720) return { x: W / 2, y: H * 0.24 };
+  return { x: W / 2, y: H / 2 + 14 };
+}
+function centerOn(n, dur, minK) {
+  const c = visibleCenter();
+  const k = Math.max(minK || 1.05, view.k < 0.5 ? 1.05 : view.k);
+  tweenView({ k, x: c.x - n.x * k, y: c.y - n.y * k }, dur === undefined ? 950 : dur);
+}
+function ensureVisible(n) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const sx = view.x + n.x * view.k, sy = view.y + n.y * view.k;
+  const right = W > 900 ? W - 490 : W - 40;
+  if (sx < 60 || sx > right || sy < 100 || sy > H - 60) centerOn(n, 700);
+}
+
+/* zoom & pan */
+let drag = null;
+svg.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  drag = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
+  svg.classList.add("drag");
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  view.x = drag.vx + dx; view.y = drag.vy + dy;
+  applyView();
+});
+svg.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const moved = drag.moved;
+  drag = null; svg.classList.remove("drag");
+  if (!moved && e.target === svg) closePanel();
+});
+svg.addEventListener("wheel", e => {
+  e.preventDefault();
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  zoomAround(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0014));
+}, { passive: false });
+function zoomAround(cx, cy, f) {
+  const nk = Math.min(4.5, Math.max(0.16, view.k * f));
+  const r = nk / view.k;
+  view.x = cx - (cx - view.x) * r;
+  view.y = cy - (cy - view.y) * r;
+  view.k = nk;
+  applyView();
+}
+function zoomStep(f) {
+  const c = visibleCenter();
+  const target = { k: Math.min(4.5, Math.max(0.16, view.k * f)) };
+  const r = target.k / view.k;
+  target.x = c.x - (c.x - view.x) * r;
+  target.y = c.y - (c.y - view.y) * r;
+  tweenView(target, 420);
+}
+
+/* ---------- state ---------- */
+let selected = null;
+let hovered = null;
+let focusSet = null;
+let pathMode = false;
+let pathA = null;
+let pathSet = new Set();
+let pathEdges = new Set();
+let pathComet = null;
+let tourI = -1;
+
+function refresh() {
+  focusSet = null;
+  if (pathSet.size) {
+    focusSet = new Set([...pathSet, pathA, selected].filter(Boolean));
+  } else if (selected) {
+    focusSet = new Set([selected, ...adj.get(selected)]);
+  }
+  for (const n of nodes) {
+    const g = nodeEls.get(n.id);
+    g.classList.toggle("sel", n.id === selected);
+    g.classList.toggle("onpath", pathSet.has(n.id));
+    g.classList.toggle("dim", !!(focusSet && !focusSet.has(n.id) && !pathSet.has(n.id)));
+    g.classList.toggle("hot", n.id === hovered || n.id === pathA);
+    placeLabel(n);
+  }
+  for (const e of edges) {
+    const inFocus = focusSet && (focusSet.has(e.a) && focusSet.has(e.b));
+    const touchesSel = selected && (e.a === selected || e.b === selected);
+    const onPath = pathEdges.has(edgeKey(e.a, e.b));
+    e.el.classList.toggle("dim", !!(focusSet && !inFocus && !onPath && !(touchesSel && inFocus)));
+    e.el.classList.toggle("hot", !pathSet.size && !!(touchesSel || inFocus));
+    e.el.classList.toggle("pathedge", onPath);
+  }
+}
+
+function selectNode(id, opts) {
+  if (!byId.has(id)) return;
+  opts = opts || {};
+  if (tourI >= 0 && !opts.tour) exitTour();
+  if (pathMode && !opts.tour) { pathClick(id); return; }
+  selected = id;
+  if (!opts.keepPath) { pathSet = new Set(); pathEdges = new Set(); removeComet(); }
+  renderPanel(id);
+  refresh();
+  if (opts.center) centerOn(byId.get(id)); else ensureVisible(byId.get(id));
+}
+
+/* ---------- path finder ---------- */
+function bfs(from, to) {
+  const q = [from], prev = new Map([[from, null]]);
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === to) {
+      const path = [];
+      for (let x = to; x !== null; x = prev.get(x)) path.push(x);
+      return path.reverse();
+    }
+    for (const nb of adj.get(cur) || []) {
+      if (!prev.has(nb)) { prev.set(nb, cur); q.push(nb); }
+    }
+  }
+  return null;
+}
+function pathClick(id) {
+  if (!pathA) {
+    pathA = id; pathSet = new Set(); pathEdges = new Set(); removeComet();
+    showHint(`First idea: <b>${esc(byId.get(id).title)}</b>. Now pick the second idea.<button id="hintCancel">Cancel</button>`);
+    selected = id; refresh(); ensureVisible(byId.get(id));
+    return;
+  }
+  if (id === pathA) { pathA = null; showHint("Pick the first idea.<button id=\"hintCancel\">Cancel</button>"); refresh(); return; }
+  const path = bfs(pathA, id);
+  if (!path) { showHint("No link between these ideas. Try another pair.<button id=\"hintCancel\">Cancel</button>"); return; }
+  pathSet = new Set(path);
+  pathEdges = new Set();
+  for (let i = 0; i < path.length - 1; i++) pathEdges.add(edgeKey(path[i], path[i + 1]));
+  selected = id; pathA = null;
+  const names = path.map(p => esc(byId.get(p).title));
+  showHint(`<span class="pth"><b>${path.length - 1} links</b> ${names.join(' <span class="arr">→</span> ')}</span><button id="hintCancel">Clear</button>`, true);
+  refresh();
+  renderPanel(id);
+  flyComet(path);
+}
+function removeComet() {
+  if (pathComet) { cancelAnimationFrame(pathComet.raf); pathComet.el.remove(); pathComet = null; }
+}
+function flyComet(path) {
+  removeComet();
+  if (reduceMotion) return;
+  const pts = path.map(id => byId.get(id));
+  const dot = el("circle", { "class": "comet", r: 4.5 }, gComet);
+  const segDur = 380, hold = 420;
+  const total = (pts.length - 1) * segDur + hold;
+  const t0 = performance.now();
+  const state = { el: dot, raf: 0 };
+  pathComet = state;
+  function step(now) {
+    const t = now - t0;
+    if (t >= total) { dot.remove(); if (pathComet === state) pathComet = null; return; }
+    const seg = Math.min(pts.length - 2, Math.floor(t / segDur));
+    const p = Math.min(1, (t - seg * segDur) / segDur);
+    const e = easeInOut(p);
+    const A = pts[seg], B = pts[seg + 1];
+    dot.setAttribute("cx", A.x + (B.x - A.x) * e);
+    dot.setAttribute("cy", A.y + (B.y - A.y) * e);
+    dot.setAttribute("r", 4.5 / Math.min(1.6, Math.max(0.7, view.k)));
+    state.raf = requestAnimationFrame(step);
+  }
+  state.raf = requestAnimationFrame(step);
+}
+const hintEl = document.getElementById("hint");
+function showHint(html, keep) {
+  hintEl.innerHTML = html;
+  hintEl.classList.add("show");
+  const b = document.getElementById("hintCancel");
+  if (b) b.onclick = () => { if (keep) clearPath(); else togglePath(false); };
+}
+function hideHint() { hintEl.classList.remove("show"); hintEl.innerHTML = ""; }
+function clearPath() {
+  pathSet = new Set(); pathEdges = new Set(); pathA = null; selected = null; removeComet();
+  refresh();
+  showHint("Pick the first idea.<button id=\"hintCancel\">Cancel</button>");
+}
+function togglePath(force) {
+  pathMode = force === undefined ? !pathMode : force;
+  document.getElementById("pathBtn").classList.toggle("on", pathMode);
+  if (tourI >= 0) exitTour();
+  selected = null; pathA = null; pathSet = new Set(); pathEdges = new Set(); removeComet();
+  closePanel(true);
+  if (pathMode) showHint("Pick the first idea, then the second one."); else hideHint();
+  refresh();
+}
+
+/* node events */
+gNodes.addEventListener("click", e => {
+  const g = e.target.closest(".node");
+  if (!g) return;
+  e.stopPropagation();
+  selectNode(g.dataset.id);
+});
+gNodes.addEventListener("pointerdown", e => e.stopPropagation());
+gNodes.addEventListener("pointerover", e => {
+  const g = e.target.closest(".node");
+  if (!g) return;
+  hovered = g.dataset.id;
+  if (!selected && !pathSet.size) {
+    for (const n of nodes) nodeEls.get(n.id).classList.toggle("dim", !(n.id === hovered || adj.get(hovered).has(n.id)));
+    for (const ed of edges) ed.el.classList.toggle("dim", !(ed.a === hovered || ed.b === hovered));
+  }
+  for (const n of nodes) placeLabel(n);
+});
+gNodes.addEventListener("pointerout", e => {
+  const g = e.target.closest(".node");
+  if (!g) return;
+  hovered = null;
+  refresh();
+});
+
+/* ---------- markdown ---------- */
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function resolveLink(curFile, href) {
+  href = href.split("#")[0];
+  if (!href || /^(https?:|mailto:)/.test(href)) return null;
+  let p = decodeURIComponent(href);
+  const dir = curFile.includes("/") ? curFile.slice(0, curFile.lastIndexOf("/")) : "";
+  p = !p.startsWith("/") ? (dir ? dir + "/" + p : p) : p.slice(1);
+  const parts = [];
+  for (const seg of p.split("/")) {
+    if (seg === "." || seg === "" || seg === undefined) continue;
+    if (seg === "..") parts.pop(); else parts.push(seg);
+  }
+  return fileToId.get(parts.join("/")) || null;
+}
+function inline(curFile, text) {
+  let s = esc(text);
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, href) => {
+    const id = resolveLink(curFile, href);
+    return id ? `<a href="#" class="ilink" data-id="${esc(id)}">${label}</a>` : label;
+  });
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return s;
+}
+function md2html(md, curFile) {
+  const lines = md.replace(/\r/g, "").split("\n");
+  let out = "", para = [], list = null;
+  const flushPara = () => {
+    if (para.length) { out += `<p>${para.map(l => inline(curFile, l)).join(" ")}</p>`; para = []; }
+  };
+  const flushList = () => {
+    if (!list) return;
+    out += `<${list.tag}>`;
+    for (const it of list.items) {
+      out += `<li>${inline(curFile, it.text)}${it.subs.map(x => `<div class="sub">${inline(curFile, x)}</div>`).join("")}</li>`;
+    }
+    out += `</${list.tag}>`;
+    list = null;
+  };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, "");
+    if (!line.trim()) { flushPara(); flushList(); continue; }
+    if (/^-{3,}$/.test(line.trim())) { flushPara(); flushList(); out += "<hr>"; continue; }
+    let m = line.match(/^(#{1,4})\s+(.*)$/);
+    if (m) {
+      flushPara(); flushList();
+      const lvl = Math.min(m[1].length, 3);
+      out += `<h${lvl}>${inline(curFile, m[2])}</h${lvl}>`;
+      continue;
+    }
+    m = line.match(/^(\d+)\.\s+(.*)$/);
+    if (m) {
+      flushPara();
+      if (!list || list.tag !== "ol") { flushList(); list = { tag: "ol", items: [] }; }
+      list.items.push({ text: m[2], subs: [] });
+      continue;
+    }
+    m = line.match(/^[-*]\s+(.*)$/);
+    if (m) {
+      flushPara();
+      if (!list || list.tag !== "ul") { flushList(); list = { tag: "ul", items: [] }; }
+      list.items.push({ text: m[1], subs: [] });
+      continue;
+    }
+    if (/^\s+/.test(line) && list && list.items.length) {
+      list.items[list.items.length - 1].subs.push(line.trim());
+      continue;
+    }
+    flushList();
+    para.push(line.trim());
+  }
+  flushPara(); flushList();
+  return out;
+}
+
+/* ---------- panel ---------- */
+const panel = document.getElementById("panel");
+const pbody = document.getElementById("pbody");
+
+function renderPanel(id) {
+  const n = byId.get(id);
+  if (!n) return;
+  document.getElementById("pdot").style.background = colorOf(n);
+  document.getElementById("pdot").style.color = colorOf(n);
+  document.getElementById("psec").textContent = n === soulNode ? "the center" : n === rootNode ? "map root" : n.section;
+  document.getElementById("ptitle").textContent = n.title;
+  document.getElementById("pdef").textContent = n.def || "";
+  const words = (n.content.match(/\S+/g) || []).length;
+  const lc = adj.get(id).size;
+  document.getElementById("pmeta").textContent = "≈ " + Math.max(1, Math.round(words / 210)) + " min read · " + lc + " link" + (lc === 1 ? "" : "s");
+
+  const crumbs = [];
+  let cur = n.parent ? byId.get(n.parent) : null;
+  while (cur) { crumbs.unshift(cur); cur = cur.parent ? byId.get(cur.parent) : null; }
+  const cr = document.getElementById("pcrums");
+  cr.innerHTML = crumbs.length
+    ? crumbs.map(c => `<a data-id="${esc(c.id)}">${esc(c.title)}</a>`).join("<span>›</span>") + `<span>›</span><span>${esc(n.title)}</span>`
+    : `<span>${esc(n.title)}</span>`;
+
+  let html = md2html(n.content, n.file);
+  if (n.formula) html = `<div class="formulacard">${esc(n.formula)}</div>` + html;
+
+  const outs = n.links.filter(x => byId.has(x));
+  const ins = [];
+  for (const o of nodes) if (o.links.includes(id)) ins.push(o.id);
+  const kids = n.children.map(c => c.id);
+  const crossOut = outs.filter(x => !kids.includes(x) && x !== n.parent);
+  const crossIn = ins.filter(x => !kids.includes(x) && x !== n.parent && !n.links.includes(x));
+  const chips = arr => arr.map(x => {
+    const o = byId.get(x);
+    return `<span class="chipbtn" data-id="${esc(x)}"><i style="background:${colorOf(o)};color:${colorOf(o)}"></i>${esc(o.title)}</span>`;
+  }).join("");
+  let rel = "";
+  if (n.parent && byId.has(n.parent)) {
+    const p = byId.get(n.parent);
+    rel += `<div class="rel"><h3>part of</h3><div class="chips"><span class="chipbtn" data-id="${esc(p.id)}"><i style="background:${colorOf(p)};color:${colorOf(p)}"></i>${esc(p.title)}</span></div></div>`;
+  }
+  if (kids.length) rel += `<div class="rel"><h3>building blocks</h3><div class="chips">${chips(kids)}</div></div>`;
+  if (crossOut.length) rel += `<div class="rel"><h3>links to</h3><div class="chips">${chips(crossOut)}</div></div>`;
+  if (crossIn.length) rel += `<div class="rel"><h3>linked from</h3><div class="chips">${chips(crossIn)}</div></div>`;
+
+  pbody.innerHTML = html + rel;
+  pbody.scrollTop = 0;
+  panel.classList.add("open");
+  panel.setAttribute("aria-hidden", "false");
+}
+function closePanel(silent) {
+  if (tourI >= 0) exitTour();
+  const wasOpen = panel.classList.contains("open");
+  panel.classList.remove("open");
+  panel.setAttribute("aria-hidden", "true");
+  if (!silent && !pathMode) {
+    selected = null; pathSet = new Set(); pathEdges = new Set(); removeComet();
+    refresh();
+  } else if (silent && wasOpen) {
+    selected = null; refresh();
+  }
+}
+document.getElementById("pclose").onclick = () => closePanel();
+pbody.addEventListener("click", e => {
+  const a = e.target.closest("[data-id]");
+  if (!a) return;
+  e.preventDefault();
+  selectNode(a.dataset.id, { center: a.classList.contains("chipbtn"), keepPath: false });
+});
+document.getElementById("pcrums").addEventListener("click", e => {
+  const a = e.target.closest("a[data-id]");
+  if (a) selectNode(a.dataset.id, { center: true });
+});
+
+/* ---------- search ---------- */
+const qEl = document.getElementById("q");
+const resEl = document.getElementById("results");
+const kbdEl = document.querySelector(".search kbd");
+if (kbdEl) kbdEl.textContent = IS_MAC ? "⌘K" : "Ctrl K";
+let results = [], actIdx = 0;
+
+function search(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const scored = [];
+  for (const n of nodes) {
+    const t = n.title.toLowerCase(), d = (n.def || "").toLowerCase(), c = n.content.toLowerCase();
+    let score = 0;
+    for (const w of words) {
+      if (t === w) score += 100;
+      else if (t.startsWith(w)) score += 62;
+      else if (t.includes(w)) score += 42;
+      else if (d.includes(w)) score += 20;
+      else if (c.includes(w)) score += 6;
+    }
+    if (score > 0) scored.push({ n, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.n.title.localeCompare(b.n.title));
+  return scored.slice(0, 14).map(x => x.n);
+}
+function renderResults() {
+  if (!qEl.value.trim()) { resEl.classList.remove("open"); resEl.innerHTML = ""; return; }
+  if (!results.length) { resEl.innerHTML = `<div class="rempty">No concept matches “${esc(qEl.value.trim())}”.</div>`; resEl.classList.add("open"); return; }
+  resEl.innerHTML = results.map((n, i) =>
+    `<div class="rrow${i === actIdx ? " act" : ""}" data-id="${esc(n.id)}">
+      <span class="dot" style="background:${colorOf(n)};color:${colorOf(n)}"></span>
+      <div class="rt"><b>${esc(n.title)}</b>${n.def ? `<small>${esc(n.def)}</small>` : ""}</div>
+      <span class="tag">${esc(n.section === "root" ? "root" : n.section)}</span>
+    </div>`
+  ).join("");
+  resEl.classList.add("open");
+}
+qEl.addEventListener("input", () => { results = search(qEl.value); actIdx = 0; renderResults(); });
+qEl.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { e.preventDefault(); actIdx = Math.min(results.length - 1, actIdx + 1); renderResults(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); actIdx = Math.max(0, actIdx - 1); renderResults(); }
+  else if (e.key === "Enter") { if (results[actIdx]) pickResult(results[actIdx]); }
+  else if (e.key === "Escape") { resEl.classList.remove("open"); qEl.blur(); }
+});
+resEl.addEventListener("mousedown", e => {
+  const r = e.target.closest(".rrow");
+  if (r) { e.preventDefault(); pickResult(byId.get(r.dataset.id)); }
+});
+function pickResult(n) {
+  if (!n) return;
+  resEl.classList.remove("open");
+  qEl.value = ""; qEl.blur();
+  if (tourI >= 0) exitTour();
+  if (pathMode) { pathClick(n.id); return; }
+  selectNode(n.id, { center: true });
+}
+
+/* ---------- formulas ---------- */
+const fmodal = document.getElementById("fmodal");
+const flist = document.getElementById("flist");
+function renderFormulas() {
+  const order = [...nodes].filter(n => n.formula).sort((a, b) => {
+    const sa = SECTION_ORDER.indexOf(a.section), sb = SECTION_ORDER.indexOf(b.section);
+    return sa - sb || cmp(a, b);
+  });
+  flist.innerHTML = order.map(n =>
+    `<div class="frow" data-id="${esc(n.id)}"><span class="dot" style="background:${colorOf(n)};color:${colorOf(n)}"></span><div><b>${esc(n.title)}</b><span>${esc(n.formula)}</span></div></div>`
+  ).join("") || `<div class="fempty">No formulas found.</div>`;
+}
+document.getElementById("formulaBtn").onclick = () => { renderFormulas(); fmodal.classList.add("open"); };
+document.getElementById("fclose").onclick = () => fmodal.classList.remove("open");
+fmodal.addEventListener("click", e => { if (e.target === fmodal) fmodal.classList.remove("open"); });
+flist.addEventListener("click", e => {
+  const r = e.target.closest(".frow");
+  if (!r) return;
+  fmodal.classList.remove("open");
+  togglePath(false);
+  selectNode(r.dataset.id, { center: true });
+});
+
+/* ---------- guided journey ---------- */
+const tourStops = [rootNode.id, ...rootNode.children.map(c => c.id), soulNode.id];
+const tourEl = document.getElementById("tour");
+function startTour() {
+  if (tourI >= 0) { exitTour(); return; }
+  togglePath(false);
+  closePanel(true);
+  tourI = 0;
+  document.getElementById("tourBtn").classList.add("on");
+  tourEl.classList.add("show");
+  goTour(0);
+}
+function goTour(i) {
+  tourI = Math.max(0, Math.min(tourStops.length - 1, i));
+  const id = tourStops[tourI];
+  const n = byId.get(id);
+  document.getElementById("tstep").textContent = (tourI + 1) + " / " + tourStops.length;
+  document.getElementById("tname").textContent = n.title;
+  document.getElementById("tourPrev").disabled = tourI === 0;
+  const nx = document.getElementById("tourNext");
+  nx.textContent = tourI === tourStops.length - 1 ? "✓" : "›";
+  nx.disabled = false;
+  selectNode(id, { tour: true, center: true });
+}
+function exitTour() {
+  if (tourI < 0) return;
+  tourI = -1;
+  tourEl.classList.remove("show");
+  document.getElementById("tourBtn").classList.remove("on");
+}
+document.getElementById("tourBtn").onclick = startTour;
+document.getElementById("tourPrev").onclick = () => goTour(tourI - 1);
+document.getElementById("tourNext").onclick = () => {
+  if (tourI >= tourStops.length - 1) { exitTour(); closePanel(); } else goTour(tourI + 1);
+};
+document.getElementById("tourExit").onclick = () => { exitTour(); closePanel(true); };
+
+/* ---------- legend ---------- */
+(function legend() {
+  const counts = {};
+  for (const n of nodes) counts[n.section] = (counts[n.section] || 0) + 1;
+  const items = SECTION_ORDER.filter(s => counts[s] && s !== "root").map(s => {
+    const name = s === "soul" ? "soul" : s;
+    return `<div class="li"><i style="background:${COLORS[s]};color:${COLORS[s]}"></i><b>${esc(name)}</b><span>${counts[s]}</span></div>`;
+  }).join("");
+  document.getElementById("legend").innerHTML = items;
+})();
+
+/* ---------- controls, keys, start ---------- */
+document.getElementById("pathBtn").onclick = () => togglePath();
+document.getElementById("fitBtn").onclick = () => { togglePath(false); closePanel(); fitView(950); };
+document.getElementById("zoomIn").onclick = () => zoomStep(1.4);
+document.getElementById("zoomOut").onclick = () => zoomStep(1 / 1.4);
+document.getElementById("diceBtn").onclick = randomDive;
+document.getElementById("helpBtn").onclick = () => document.getElementById("help").classList.toggle("open");
+function randomDive() {
+  const pool = nodes.filter(n => n !== rootNode && n !== soulNode);
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  if (tourI >= 0) exitTour();
+  togglePath(false);
+  selectNode(n.id, { center: true });
+}
+window.addEventListener("keydown", e => {
+  const typing = /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "");
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); qEl.focus(); qEl.select(); return; }
+  if (e.key === "Escape") {
+    if (fmodal.classList.contains("open")) { fmodal.classList.remove("open"); return; }
+    if (resEl.classList.contains("open")) { resEl.classList.remove("open"); qEl.blur(); return; }
+    if (document.getElementById("help").classList.contains("open")) { document.getElementById("help").classList.remove("open"); return; }
+    if (pathMode) { togglePath(false); return; }
+    if (tourI >= 0) { exitTour(); closePanel(true); return; }
+    if (panel.classList.contains("open")) closePanel();
+    return;
+  }
+  if (typing) return;
+  const k = e.key.toLowerCase();
+  if (k === "/") { e.preventDefault(); qEl.focus(); }
+  else if (k === "c") togglePath();
+  else if (k === "f") document.getElementById("formulaBtn").click();
+  else if (k === "j") startTour();
+  else if (k === "r") randomDive();
+});
+window.addEventListener("resize", () => { if (!hasView) { fitView(0); hasView = true; } else applyView(); });
+
+/* ---------- boot ---------- */
+fitView(0);
+hasView = true;
+applyView();
+
+const veil = document.getElementById("veil");
+if (reduceMotion) {
+  veil.classList.add("done");
+} else {
+  // cinematic settle: pull back from a little closer
+  const fit = fitTarget();
+  const W = window.innerWidth, H = window.innerHeight;
+  view.k = fit.k * 1.16;
+  view.x = W / 2 - (W / 2 - fit.x) * 1.16;
+  view.y = H / 2 - (H / 2 - fit.y) * 1.16;
+  applyView();
+  setTimeout(() => { veil.classList.add("done"); }, 650);
+  setTimeout(() => { tweenView(fit, 1900); }, 720);
+}
+
+})();
+</script>
+</body>
+</html>

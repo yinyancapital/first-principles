@@ -39,7 +39,6 @@ it is [structure](%28iii%29.%20structure/readme.md) with [intention](%28i%29.%20
 5. **create coherence**  
    the whole becomes usable, durable, and clear.
 
-
 ## architecture building blocks
 
 - [intention](%28i%29.%20intention/readme.md)  

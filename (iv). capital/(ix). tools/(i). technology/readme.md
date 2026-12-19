@@ -38,6 +38,13 @@ it is applied problem‑solving.
 
 ---
 
+## technology building blocks
+
+- [machine](%28i%29.%20machine/readme.md)  
+- [computer](%28ii%29.%20computer/readme.md)  
+
+---
+
 ## why technology matters
 
 - it **expands what humans can do**  

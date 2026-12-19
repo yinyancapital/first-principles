@@ -1,4 +1,4 @@
-# yin yang
+# yin yang.
 
 ## start with the basic truths
 i. **all systems have opposing forces.**  
@@ -30,7 +30,6 @@ iv. **movement comes from their interplay.**
 • active  
 • outward  
 • energizing  
-
 
 ## yin yang building blocks
 

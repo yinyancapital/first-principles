@@ -1,4 +1,4 @@
-# structure
+# structure.
 
 ## start with the basic truths
 i. **parts exist before wholes.**  
