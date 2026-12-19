@@ -41,6 +41,13 @@ it is a usable map, not the territory.
 
 ---
 
+## model building blocks
+
+- [abstract](%28i%29.%20abstract/readme.md)  
+- [predict](%28ii%29.%20predict/readme.md)  
+
+---
+
 ## why models matter
 
 - they **make complexity tractable**  

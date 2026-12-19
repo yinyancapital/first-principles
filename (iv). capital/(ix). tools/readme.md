@@ -27,6 +27,13 @@ they provide:
 
 ---
 
+## tools building blocks
+
+- [technology](%28i%29.%20technology/readme.md)  
+- [software](%28ii%29.%20software/readme.md)  
+
+---
+
 ## tools across key life resources
 
 ### time

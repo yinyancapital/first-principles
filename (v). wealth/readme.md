@@ -36,7 +36,6 @@ it is durable capacity to act.
 4. **protect and compound**  
    reduce loss and let time build more value.
 
-
 ## wealth building blocks
 
 - [resource](%28i%29.%20resource/readme.md)  

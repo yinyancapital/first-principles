@@ -27,7 +27,6 @@ they provide:
 
 ---
 
-
 ## deeper systems lens
 
 - [systems thinking](%28i%29.%20systems-thinking/readme.md)

@@ -38,6 +38,16 @@ it is difference that makes a difference.
 
 ---
 
+## information building blocks
+
+- [bit](%28i%29.%20bit/readme.md)  
+- [byte](%28ii%29.%20byte/readme.md)  
+- [word](%28iii%29.%20word/readme.md)  
+- [image](%28iv%29.%20image/readme.md)  
+- [program](%28v%29.%20program/readme.md)  
+
+---
+
 ## why information matters
 
 - it **reduces uncertainty**  

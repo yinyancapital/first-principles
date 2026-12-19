@@ -2,6 +2,10 @@
 
 A simple map for understanding complex life systems.
 
+**[Open the knowledge navigator →](https://yinyancapital.github.io/first-principles/)**
+
+Search any concept, trace the path between two ideas, and read each page beside the living map.
+
 ## start with the basic truths
 
 i. **complex things are built from simple parts.**  
@@ -46,6 +50,8 @@ they are the foundation beneath all explanations.
 4. **[capital](%28iv%29.%20capital/readme.md)** — the resources that make building possible.  
 5. **[wealth](%28v%29.%20wealth/readme.md)** — how value is stored, protected, and compounded.  
 6. **[yin yang](%28vi%29.%20yin%20yang/readme.md)** — balancing opposing forces for sustainability.
+
+For the human center behind this map, read **[soul](soul.md)**.
 
 This order gives context first, then action, then compounding.
 

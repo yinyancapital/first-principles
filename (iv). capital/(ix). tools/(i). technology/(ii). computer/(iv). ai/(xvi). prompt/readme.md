@@ -41,6 +41,13 @@ it is task design through [language](../%28xiv%29.%20language/readme.md).
 
 ---
 
+## prompt building blocks
+
+- [language](%28i%29.%20language/readme.md)  
+- [token](%28ii%29.%20token/readme.md)  
+
+---
+
 ## why prompts matter
 
 - they **reduce ambiguity**  
