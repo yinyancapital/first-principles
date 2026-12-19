@@ -12,6 +12,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "index.html")
+DOCS_OUT = os.path.join(ROOT, "docs", "index.html")
 SKIP_FILES = {"audit.md"}
 SKIP_DIRS = {".git", "navigator", "node_modules"}
 
@@ -168,9 +169,11 @@ def main():
     with open(os.path.join(HERE, "template.html"), encoding="utf-8") as fh:
         tpl = fh.read()
     out = tpl.replace("/*__DATA__*/null", payload)
-    with open(OUT, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(out)
-    print(f"built {OUT} from {len(nodes)} pages ({len(out)} bytes)")
+    for path in (OUT, DOCS_OUT):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(out)
+    print(f"built {OUT} and {DOCS_OUT} from {len(nodes)} pages ({len(out)} bytes)")
 
 
 if __name__ == "__main__":
